@@ -222,6 +222,102 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
   header h1 { font-size: 2.1rem; }
   .controls { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ---- Today's lunch pick ---- */
+.pick {
+  position: relative;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 22px 20px 18px;
+  margin: 0 0 16px;
+  overflow: hidden;
+}
+.pick::before {
+  content: "";
+  position: absolute; inset: 0 0 auto 0; height: 6px;
+  background: var(--accent);
+}
+.pick-label {
+  display: inline-block;
+  margin: 4px 0 12px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  background: var(--accent);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+.pick-name { margin: 0; font-size: 1.6rem; line-height: 1.15; letter-spacing: -0.02em; }
+.pick-name a { color: var(--text); text-decoration: none; }
+.pick-name a:hover { text-decoration: underline; }
+.pick-deal { margin: 12px 0 0; font-size: 1.2rem; line-height: 1.35; font-weight: 600; }
+.pick-price { margin: 6px 0 0; font-size: 1.5rem; font-weight: 800; color: var(--price); line-height: 1.2; }
+.pick-when { margin: 12px 0 0; color: var(--muted); font-size: 1rem; }
+.pick-where { margin: 4px 0 0; font-size: .98rem; color: var(--muted); }
+.pick-where b { color: var(--text); font-weight: 600; }
+.pick-note { margin: 8px 0 0; font-size: .9rem; color: var(--muted); font-style: italic; }
+.pick-note[hidden], .pick-status:empty { display: none; }
+.pick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.pick-btn {
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pick-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.pick-btn:active { transform: scale(.98); }
+.pick-status { margin: 10px 0 0; min-height: 1.2em; text-align: center; font-size: .9rem; color: var(--muted); }
+.pick-foot { margin: 8px 0 0; text-align: center; font-size: .82rem; color: var(--muted); }
+
+details.browse { margin: 0 0 8px; }
+details.browse > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-weight: 700;
+  user-select: none;
+}
+details.browse > summary::-webkit-details-marker { display: none; }
+details.browse > summary::after {
+  content: "";
+  width: 10px; height: 10px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform .2s ease;
+  margin-right: 4px;
+}
+details.browse[open] > summary::after { transform: rotate(-135deg); }
+details.browse > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+details.browse[open] > summary { margin-bottom: 12px; }
+.browse-body { animation: browseIn .22s ease; }
+@keyframes browseIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .browse-body { animation: none; } }
+
+@media (min-width: 640px) {
+  .pick { padding: 28px 28px 22px; }
+  .pick-name { font-size: 1.9rem; }
+  .pick-deal { font-size: 1.3rem; }
+}
 </style>
 </head>
 <body>
@@ -231,6 +327,25 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
     <p class="sub" id="subtitle">West San Jose, Campbell, Willow Glen &amp; nearby</p>
   </header>
 
+  <section class="pick" id="lunchPick" aria-labelledby="pickLabel">
+    <span class="pick-label" id="pickLabel">Today's lunch</span>
+    <h2 class="pick-name"><a id="pickName" href="#" target="_blank" rel="noopener noreferrer"></a></h2>
+    <p class="pick-deal" id="pickDeal"></p>
+    <p class="pick-price" id="pickPrice"></p>
+    <p class="pick-when" id="pickWhen"></p>
+    <p class="pick-where" id="pickWhere"></p>
+    <p class="pick-note" id="pickNote" hidden></p>
+    <div class="pick-actions">
+      <button class="pick-btn" id="pickAnother" type="button">Pick another</button>
+      <button class="pick-btn primary" id="pickShare" type="button">Share pick</button>
+    </div>
+    <p class="pick-status" id="pickStatus" role="status" aria-live="polite"></p>
+    <p class="pick-foot" id="pickFoot"></p>
+  </section>
+
+  <details class="browse" id="browseAll">
+    <summary id="browseSummary">Browse all 67 deals</summary>
+    <div class="browse-body">
   <section class="finder" aria-label="Find a deal">
     <div class="search">
       <label class="sr-only" for="q">Search</label>
@@ -261,6 +376,9 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
 
   <ul class="deals" id="list"></ul>
   <div class="empty" id="empty" hidden>No deals match. Try clearing a filter or resetting.</div>
+
+    </div>
+  </details>
 
   <footer>Updated Dec 25, 2026 · Deals and prices can change.</footer>
 </div>
@@ -462,6 +580,247 @@ footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .
   });
 
   render();
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var DEALS = JSON.parse(document.getElementById("deals-data").textContent);
+  var PAGE_URL = "https://eno2tree.github.io/food-deals/";
+  var KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  var LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var $ = function (id) { return document.getElementById(id); };
+
+  var now = new Date();
+  var todayIdx = now.getDay();
+  var todayKey = KEYS[todayIdx];
+
+  function validToday(d) {
+    return d.days === "all" || d.days.indexOf(todayKey) !== -1;
+  }
+
+  // Pull time ranges out of the "when" text, in minutes after midnight.
+  function timeRanges(when) {
+    var s = String(when || "").replace(/[\u2013\u2014]/g, "-").toLowerCase();
+    var ranges = [];
+    var re = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|to)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/g;
+    var m;
+    function mins(h, mm, ap) {
+      h = Number(h); mm = Number(mm || 0);
+      if (ap === "pm" && h !== 12) h += 12;
+      if (ap === "am" && h === 12) h = 0;
+      if (!ap && h < 8) h += 12; // bare "5-8" style evening hours
+      return h * 60 + mm;
+    }
+    while ((m = re.exec(s))) {
+      var startAp = m[3], endAp = m[6];
+      if (!startAp && endAp) {
+        // "11-3 PM" means 11 AM to 3 PM; "3-6 PM" means 3 PM to 6 PM
+        startAp = (endAp === "pm" && Number(m[1]) > Number(m[4]) && Number(m[1]) !== 12) ? "am" : endAp;
+      }
+      if (!endAp && startAp) endAp = startAp;
+      ranges.push([mins(m[1], m[2], startAp), mins(m[4], m[5], endAp)]);
+    }
+    var close = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*to close/g;
+    while ((m = close.exec(s))) ranges.push([mins(m[1], m[2], m[3] || "pm"), 24 * 60]);
+    var until = /(?:opening|open)\s+until\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/g;
+    while ((m = until.exec(s))) ranges.push([0, mins(m[1], m[2], m[3] || "pm")]);
+    return ranges;
+  }
+
+  // "all day" counts only when it applies to today, e.g. "Tuesdays, all day" on Tuesday
+  // or "all day Sunday" on Sunday, but not "Mon-Fri 3-7 PM, and all day Sunday" on Friday.
+  var DAY_WORDS = { sunday: "sun", monday: "mon", tuesday: "tue", wednesday: "wed", thursday: "thu", friday: "fri", saturday: "sat" };
+  function allDayToday(when) {
+    var clauses = when.split(/;|,|\band\b/);
+    for (var i = 0; i < clauses.length; i++) {
+      var c = clauses[i];
+      if (c.indexOf("all day") === -1) continue;
+      var named = [];
+      var re = /(sun|mon|tues|wednes|thurs|fri|satur)day/g, m;
+      while ((m = re.exec(c))) named.push(DAY_WORDS[m[0]]);
+      if (!named.length || named.indexOf(todayKey) !== -1) return true;
+    }
+    return false;
+  }
+
+  // 2 = lunch-friendly (open during 11 AM-2:30 PM, all day, or no hours listed)
+  // 1 = daytime / afternoon-evening (starts before 8 PM)
+  // 0 = late-night only (every listed window starts at 8 PM or later)
+  function lunchScore(d) {
+    var when = String(d.when || "").toLowerCase();
+    var text = (when + " " + String(d.deal || "")).toLowerCase();
+    if (/\blunch\b/.test(text)) return 2;
+    if (allDayToday(when)) return 2;
+    var ranges = timeRanges(when);
+    if (!ranges.length) return /late night/.test(when) ? 0 : 2;
+    var LUNCH_START = 11 * 60, LUNCH_END = 14 * 60 + 30, EVENING = 20 * 60;
+    var lunch = false, daytime = false;
+    ranges.forEach(function (r) {
+      var start = r[0], end = r[1] <= r[0] ? 24 * 60 : r[1];
+      if (start < LUNCH_END && end > LUNCH_START) lunch = true;
+      if (start < EVENING) daytime = true;
+    });
+    if (lunch) return 2;
+    if (daytime) return 1;
+    return 0;
+  }
+
+  var pool = [];
+  DEALS.forEach(function (d, i) { if (validToday(d)) pool.push(i); });
+  if (!pool.length) DEALS.forEach(function (d, i) { pool.push(i); });
+
+  // Preferred first: lunch-friendly, then daytime, then late-night only.
+  var ordered = pool.slice().sort(function (a, b) {
+    return lunchScore(DEALS[b]) - lunchScore(DEALS[a]) || a - b;
+  });
+  var preferred = ordered.filter(function (i) { return lunchScore(DEALS[i]) === 2; });
+  if (!preferred.length) preferred = ordered.filter(function (i) { return lunchScore(DEALS[i]) >= 1; });
+  if (!preferred.length) preferred = ordered;
+
+  // Stable default for the day, rotating day to day.
+  var dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  var current = preferred[dayNumber % preferred.length];
+  var shared = false;
+
+  var pickParam = null;
+  try { pickParam = new URLSearchParams(window.location.search).get("pick"); } catch (e) {}
+  if (pickParam !== null && /^\d+$/.test(pickParam)) {
+    var n = Number(pickParam);
+    if (n >= 0 && n < DEALS.length) { current = n; shared = true; }
+  }
+
+  var seen = [current];
+  var statusTimer = null;
+
+  function setStatus(msg, ms) {
+    var s = $("pickStatus");
+    s.textContent = msg || "";
+    if (statusTimer) clearTimeout(statusTimer);
+    if (msg && ms) statusTimer = setTimeout(function () { s.textContent = ""; }, ms);
+  }
+
+  function pickUrl(i) { return PAGE_URL + "?pick=" + i; }
+
+  function renderPick() {
+    var d = DEALS[current];
+    var label;
+    if (shared && !validToday(d)) {
+      label = "Lunch pick · " + (d.days === "all" ? "Daily" : d.days.map(function (k) { return LONG[KEYS.indexOf(k)]; }).join(", "));
+    } else {
+      label = "Today's lunch · " + LONG[todayIdx];
+    }
+    $("pickLabel").textContent = label;
+    var a = $("pickName");
+    a.textContent = d.name;
+    a.href = d.href;
+    $("pickDeal").textContent = d.deal;
+    $("pickPrice").textContent = d.price;
+    $("pickWhen").textContent = d.when;
+    var where = $("pickWhere");
+    where.textContent = "";
+    var b = document.createElement("b");
+    b.textContent = d.area;
+    where.appendChild(b);
+    where.appendChild(document.createTextNode(" · " + d.address));
+    var note = $("pickNote");
+    note.textContent = d.note || "";
+    note.hidden = !d.note;
+    $("pickFoot").textContent = pool.length + " deals available today";
+    $("lunchPick").setAttribute("data-pick", String(current));
+  }
+
+  function updateUrl() {
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set("pick", String(current));
+      window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+
+  $("pickAnother").addEventListener("click", function () {
+    var remaining = ordered.filter(function (i) { return seen.indexOf(i) === -1; });
+    if (!remaining.length) {
+      seen = [current];
+      remaining = ordered.filter(function (i) { return i !== current; });
+      if (!remaining.length) return;
+    }
+    // Walk forward from the current position in the ordered pool.
+    var start = ordered.indexOf(current);
+    var next = remaining[0];
+    if (start !== -1) {
+      for (var k = 1; k <= ordered.length; k++) {
+        var cand = ordered[(start + k) % ordered.length];
+        if (remaining.indexOf(cand) !== -1) { next = cand; break; }
+      }
+    }
+    current = next;
+    shared = false;
+    seen.push(current);
+    setStatus("");
+    renderPick();
+    updateUrl();
+  });
+
+  function summaryText() {
+    var d = DEALS[current];
+    var line1 = "Today's lunch: " + d.name + " — " + d.deal + " (" + d.price + ")";
+    var line2 = d.when + " · " + d.area + ", " + d.address;
+    return line1 + "\n" + line2 + "\n" + pickUrl(current);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      ok ? resolve() : reject(new Error("copy failed"));
+    });
+  }
+
+  function isMobile() {
+    var ua = navigator.userAgent || "";
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true;
+    return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth < 1024);
+  }
+
+  $("pickShare").addEventListener("click", function () {
+    var d = DEALS[current];
+    var text = summaryText();
+    if (isMobile() && navigator.share) {
+      navigator.share({
+        title: "Today's lunch: " + d.name,
+        text: text.split("\n").slice(0, 2).join("\n"),
+        url: pickUrl(current)
+      }).then(function () {}, function (err) {
+        if (err && err.name === "AbortError") return;
+        copyText(text).then(function () { setStatus("Copied!", 2000); }, function () { setStatus("Couldn't copy. Link: " + pickUrl(current)); });
+      });
+      return;
+    }
+    copyText(text).then(function () { setStatus("Copied!", 2000); }, function () { setStatus("Couldn't copy. Link: " + pickUrl(current)); });
+  });
+
+  $("browseSummary").textContent = "Browse all " + DEALS.length + " deals";
+  renderPick();
+
+  window.__lunchPick = {
+    pool: function () { return pool.slice(); },
+    ordered: function () { return ordered.slice(); },
+    current: function () { return current; },
+    scores: function () { return DEALS.map(lunchScore); }
+  };
 })();
 </script>
 </body>
