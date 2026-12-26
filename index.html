@@ -318,6 +318,48 @@ details.browse[open] > summary { margin-bottom: 12px; }
   .pick-name { font-size: 1.9rem; }
   .pick-deal { font-size: 1.3rem; }
 }
+
+/* ---- Meal time / Open now filters ---- */
+.mealbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+.meal {
+  min-height: 40px;
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.meal[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.meal.open-toggle { border-style: dashed; }
+.meal.open-toggle[aria-pressed="true"] { background: var(--price); border-color: var(--price); border-style: solid; color: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  .meal.open-toggle[aria-pressed="true"] { color: #0b1f12; }
+}
+.holiday {
+  background: #fef3c7;
+  color: #78350f;
+  border: 1px solid #f59e0b;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+@media (prefers-color-scheme: dark) {
+  .holiday { background: #3b2a08; color: #fde68a; border-color: #b45309; }
+}
+.holiday[hidden], .pick-empty[hidden], #pickBody[hidden], .pick-actions[hidden], .pick-btn[hidden] { display: none; }
+.pick-avail { margin: 8px 0 0; font-size: .9rem; font-weight: 600; color: var(--muted); }
+.pick-avail.ok { color: var(--price); }
+.pick-avail.warn { color: #b45309; }
+@media (prefers-color-scheme: dark) { .pick-avail.warn { color: #fbbf24; } }
+.pick-empty p { margin: 0 0 14px; font-size: 1.05rem; font-weight: 600; line-height: 1.4; }
+.pick-empty .pick-actions { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -328,14 +370,32 @@ details.browse[open] > summary { margin-bottom: 12px; }
   </header>
 
   <section class="pick" id="lunchPick" aria-labelledby="pickLabel">
+    <div class="mealbar" id="mealBar" role="group" aria-label="Meal time and open now">
+      <button class="meal open-toggle" type="button" data-meal="open-now" aria-pressed="true">Open Now</button>
+      <button class="meal" type="button" data-meal="breakfast" aria-pressed="false">Breakfast</button>
+      <button class="meal" type="button" data-meal="lunch" aria-pressed="false">Lunch</button>
+      <button class="meal" type="button" data-meal="dinner" aria-pressed="false">Dinner</button>
+      <button class="meal" type="button" data-meal="late-night" aria-pressed="false">Late Night</button>
+    </div>
+    <div class="holiday" id="holidayBanner" role="note" hidden></div>
     <span class="pick-label" id="pickLabel">Today's lunch</span>
-    <h2 class="pick-name"><a id="pickName" href="#" target="_blank" rel="noopener noreferrer"></a></h2>
-    <p class="pick-deal" id="pickDeal"></p>
-    <p class="pick-price" id="pickPrice"></p>
-    <p class="pick-when" id="pickWhen"></p>
-    <p class="pick-where" id="pickWhere"></p>
-    <p class="pick-note" id="pickNote" hidden></p>
-    <div class="pick-actions">
+    <div id="pickBody">
+      <h2 class="pick-name"><a id="pickName" href="#" target="_blank" rel="noopener noreferrer"></a></h2>
+      <p class="pick-deal" id="pickDeal"></p>
+      <p class="pick-price" id="pickPrice"></p>
+      <p class="pick-when" id="pickWhen"></p>
+      <p class="pick-where" id="pickWhere"></p>
+      <p class="pick-note" id="pickNote" hidden></p>
+      <p class="pick-avail" id="pickAvail"></p>
+    </div>
+    <div class="pick-empty" id="pickEmpty" hidden>
+      <p id="pickEmptyMsg"></p>
+      <div class="pick-actions">
+        <button class="pick-btn" id="showClosed" type="button">Show closed</button>
+        <button class="pick-btn primary" id="tomorrowLunch" type="button">Tomorrow's lunch</button>
+      </div>
+    </div>
+    <div class="pick-actions" id="pickActions">
       <button class="pick-btn" id="pickAnother" type="button">Pick another</button>
       <button class="pick-btn primary" id="pickShare" type="button">Share pick</button>
     </div>
@@ -592,107 +652,253 @@ details.browse[open] > summary { margin-bottom: 12px; }
   var LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var $ = function (id) { return document.getElementById(id); };
 
-  var now = new Date();
-  var todayIdx = now.getDay();
-  var todayKey = KEYS[todayIdx];
+  // Meal slots, minutes after midnight. Late night wraps past midnight.
+  var SLOTS = {
+    "breakfast": [[300, 660]],
+    "lunch": [[660, 900]],
+    "dinner": [[1020, 1320]],
+    "late-night": [[1320, 1440], [0, 300]]
+  };
+  var MEAL_WORD = { "breakfast": "breakfast", "lunch": "lunch", "dinner": "dinner", "late-night": "late night" };
+  var MEAL_TITLE = { "breakfast": "Breakfast", "lunch": "Lunch", "dinner": "Dinner", "late-night": "Late Night" };
 
-  function validToday(d) {
-    return d.days === "all" || d.days.indexOf(todayKey) !== -1;
+  function minutesOf(d) { return d.getHours() * 60 + d.getMinutes(); }
+  function dayKeyOf(d) { return KEYS[d.getDay()]; }
+  function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+
+  function slotForMinutes(m) {
+    if (m >= 300 && m < 660) return "breakfast";
+    if (m >= 660 && m < 900) return "lunch";
+    if (m >= 1020 && m < 1320) return "dinner";
+    if (m >= 1320 || m < 300) return "late-night";
+    return null; // 3:00 PM-4:59 PM afternoon
   }
 
-  // Pull time ranges out of the "when" text, in minutes after midnight.
-  function timeRanges(when) {
-    var s = String(when || "").replace(/[\u2013\u2014]/g, "-").toLowerCase();
-    var ranges = [];
-    var re = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|to)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/g;
+  // ---------- US holiday detection (browser local date) ----------
+  function thanksgivingDay(year) {
+    var nov1 = new Date(year, 10, 1).getDay();
+    var firstThu = 1 + ((4 - nov1 + 7) % 7);
+    return firstThu + 21;
+  }
+  function holidayFor(d) {
+    var mo = d.getMonth(), day = d.getDate(), h = d.getHours();
+    if (mo === 11 && day === 25) return { name: "Christmas Day", major: true };
+    if (mo === 10 && d.getDay() === 4 && day === thanksgivingDay(d.getFullYear())) return { name: "Thanksgiving", major: true };
+    if (mo === 0 && day === 1) return { name: "New Year's Day", major: false };
+    if (mo === 11 && day === 24 && h >= 17) return { name: "Christmas Eve evening", major: false };
+    if (mo === 6 && day === 4) return { name: "July 4th", major: false };
+    return null;
+  }
+
+  // ---------- Time-window parsing of the "when" text ----------
+  var DAY_TOKEN = "(sun|mon|tues|tue|wednes|wed|thurs|thur|thu|fri|satur|sat)(?:day)?s?";
+
+  function dayIndex(tok) { return KEYS.indexOf(tok.toLowerCase().slice(0, 3)); }
+
+  // Days named in a clause, or null when the clause names no day.
+  function daysInClause(c) {
+    var found = {};
+    var any = false;
     var m;
-    function mins(h, mm, ap) {
-      h = Number(h); mm = Number(mm || 0);
-      if (ap === "pm" && h !== 12) h += 12;
-      if (ap === "am" && h === 12) h = 0;
-      if (!ap && h < 8) h += 12; // bare "5-8" style evening hours
-      return h * 60 + mm;
-    }
-    while ((m = re.exec(s))) {
-      var startAp = m[3], endAp = m[6];
-      if (!startAp && endAp) {
-        // "11-3 PM" means 11 AM to 3 PM; "3-6 PM" means 3 PM to 6 PM
-        startAp = (endAp === "pm" && Number(m[1]) > Number(m[4]) && Number(m[1]) !== 12) ? "am" : endAp;
+    var rangeRe = new RegExp("\\b" + DAY_TOKEN + "\\s*(?:-|to|through)\\s*" + DAY_TOKEN + "\\b", "g");
+    while ((m = rangeRe.exec(c))) {
+      var a = dayIndex(m[1]), b = dayIndex(m[2]);
+      if (a < 0 || b < 0) continue;
+      var i = a;
+      for (var guard = 0; guard < 8; guard++) {
+        found[KEYS[i]] = true; any = true;
+        if (i === b) break;
+        i = (i + 1) % 7;
       }
-      if (!endAp && startAp) endAp = startAp;
-      ranges.push([mins(m[1], m[2], startAp), mins(m[4], m[5], endAp)]);
     }
-    var close = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*to close/g;
-    while ((m = close.exec(s))) ranges.push([mins(m[1], m[2], m[3] || "pm"), 24 * 60]);
-    var until = /(?:opening|open)\s+until\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/g;
-    while ((m = until.exec(s))) ranges.push([0, mins(m[1], m[2], m[3] || "pm")]);
-    return ranges;
+    var single = new RegExp("\\b" + DAY_TOKEN + "\\b", "g");
+    while ((m = single.exec(c))) {
+      var idx = dayIndex(m[1]);
+      if (idx >= 0) { found[KEYS[idx]] = true; any = true; }
+    }
+    return any ? found : null;
   }
 
-  // "all day" counts only when it applies to today, e.g. "Tuesdays, all day" on Tuesday
-  // or "all day Sunday" on Sunday, but not "Mon-Fri 3-7 PM, and all day Sunday" on Friday.
-  var DAY_WORDS = { sunday: "sun", monday: "mon", tuesday: "tue", wednesday: "wed", thursday: "thu", friday: "fri", saturday: "sat" };
-  function allDayToday(when) {
-    var clauses = when.split(/;|,|\band\b/);
-    for (var i = 0; i < clauses.length; i++) {
-      var c = clauses[i];
-      if (c.indexOf("all day") === -1) continue;
-      var named = [];
-      var re = /(sun|mon|tues|wednes|thurs|fri|satur)day/g, m;
-      while ((m = re.exec(c))) named.push(DAY_WORDS[m[0]]);
-      if (!named.length || named.indexOf(todayKey) !== -1) return true;
+  function clock(h, mm, ap) {
+    h = Number(h); mm = Number(mm || 0);
+    if (ap === "pm" && h !== 12) h += 12;
+    if (ap === "am" && h === 12) h = 0;
+    if (!ap && h >= 1 && h <= 7) h += 12; // bare "5-8" style evening hours
+    return h * 60 + mm;
+  }
+
+  var ALL_DAY_START = 8 * 60, ALL_DAY_END = 21 * 60; // "all day" / hours not listed: daytime service, not late night
+  var OPEN_START = 11 * 60;   // "open-3pm" / "opening until 3 PM": assume an 11 AM opening
+  var CLOSE_END = 24 * 60;    // "-close": assume midnight
+
+  function parseWindows(when) {
+    var s = String(when || "").replace(/[\u2013\u2014]/g, "-").toLowerCase();
+    var clauses = s.split(/;|\.|,/);
+    var out = [];
+    var pendingDays = null; // "Mon-Fri, 3-6 PM" -> the day-only clause applies to the next time clause
+    clauses.forEach(function (c, ci) {
+      c = c.trim();
+      if (!c) return;
+      var days = daysInClause(c);
+      var hasTime = /\d/.test(c) && (/\d\s*(am|pm)?\s*(-|to|until|till)\s*(\d|close|closing)/.test(c) || /(opening|open)\s*(-|to|until|till)\s*\d/.test(c) || /24\s*\/\s*7/.test(c));
+      var saysAllDay = /all day|every day|daily|everyday/.test(c);
+      if (days && !hasTime && !saysAllDay && !/later|continues|before closing/.test(c)) {
+        // Look ahead: if the next clause carries hours and names no days, this is just the day prefix.
+        var next = (clauses[ci + 1] || "").trim();
+        var nextHasTime = /\d/.test(next) && (/\d\s*(am|pm)?\s*(-|to|until|till)\s*(\d|close|closing)/.test(next) || /(opening|open)\s*(-|to|until|till)\s*\d/.test(next));
+        if (next && !daysInClause(next) && (nextHasTime || /all day/.test(next))) {
+          pendingDays = days;
+          return;
+        }
+      }
+      if (!days && pendingDays) days = pendingDays;
+      pendingDays = null;
+      var found = false;
+      var m;
+      if (/24\s*\/\s*7|24 hours|open 24/.test(c)) {
+        out.push({ start: 0, end: 1440, days: days });
+        found = true;
+      }
+      var openUntil = /(?:opening|open)\s*(?:-|to|until|till)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/g;
+      while ((m = openUntil.exec(c))) {
+        out.push({ start: OPEN_START, end: clock(m[1], m[2], m[3] || "pm"), days: days });
+        found = true;
+      }
+      var toClose = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|to|until|till)\s*(?:close|closing)\b/g;
+      while ((m = toClose.exec(c))) {
+        out.push({ start: clock(m[1], m[2], m[3] || "pm"), end: CLOSE_END, days: days });
+        found = true;
+      }
+      var re = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|to)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/g;
+      while ((m = re.exec(c))) {
+        var startAp = m[3], endAp = m[6];
+        if (!startAp && endAp) {
+          startAp = (endAp === "pm" && Number(m[1]) > Number(m[4]) && Number(m[1]) !== 12) ? "am" : endAp;
+        }
+        if (!endAp && startAp) endAp = startAp;
+        var st = clock(m[1], m[2], startAp), en = clock(m[4], m[5], endAp);
+        if (en <= st) en += 1440; // crosses midnight
+        out.push({ start: st, end: en, days: days });
+        found = true;
+      }
+      if (!found && /all day|every day|daily|everyday/.test(c)) {
+        out.push({ start: ALL_DAY_START, end: ALL_DAY_END, days: days, genericAllDay: !days });
+        found = true;
+      }
+      if (!found && days && !/later|continues|before closing/.test(c)) {
+        // Day-only clause such as "Mondays" or "Tuesdays only": a day-long special.
+        out.push({ start: ALL_DAY_START, end: ALL_DAY_END, days: days });
+        found = true;
+      }
+    });
+    return out;
+  }
+
+  function validOn(d, key) {
+    return d.days === "all" || d.days.indexOf(key) !== -1;
+  }
+
+  function windowsFor(d, key) {
+    if (!validOn(d, key)) return [];
+    if (!d._windows) d._windows = parseWindows(d.when);
+    var ws = d._windows;
+    var specific = ws.filter(function (w) { return w.days && w.days[key]; });
+    var general = ws.filter(function (w) { return !w.days; });
+    var generalTimed = general.filter(function (w) { return !w.genericAllDay; });
+    var result;
+    if (specific.length) result = specific.concat(generalTimed);
+    else if (generalTimed.length) result = generalTimed;
+    else result = general;
+    if (!result.length) result = [{ start: ALL_DAY_START, end: ALL_DAY_END }];
+    return result;
+  }
+
+  function overlaps(w, ranges) {
+    for (var i = 0; i < ranges.length; i++) {
+      var a = ranges[i][0], b = ranges[i][1];
+      if (w.start < b && w.end > a) return true;
+      if (w.end > 1440 && w.start - 1440 < b && w.end - 1440 > a) return true;
     }
     return false;
   }
 
-  // 2 = lunch-friendly (open during 11 AM-2:30 PM, all day, or no hours listed)
-  // 1 = daytime / afternoon-evening (starts before 8 PM)
-  // 0 = late-night only (every listed window starts at 8 PM or later)
-  function lunchScore(d) {
-    var when = String(d.when || "").toLowerCase();
-    var text = (when + " " + String(d.deal || "")).toLowerCase();
-    if (/\blunch\b/.test(text)) return 2;
-    if (allDayToday(when)) return 2;
-    var ranges = timeRanges(when);
-    if (!ranges.length) return /late night/.test(when) ? 0 : 2;
-    var LUNCH_START = 11 * 60, LUNCH_END = 14 * 60 + 30, EVENING = 20 * 60;
-    var lunch = false, daytime = false;
-    ranges.forEach(function (r) {
-      var start = r[0], end = r[1] <= r[0] ? 24 * 60 : r[1];
-      if (start < LUNCH_END && end > LUNCH_START) lunch = true;
-      if (start < EVENING) daytime = true;
-    });
-    if (lunch) return 2;
-    if (daytime) return 1;
-    return 0;
+  function supportsMeal(d, meal, key) {
+    if (!meal) return true;
+    var ws = windowsFor(d, key);
+    for (var i = 0; i < ws.length; i++) if (overlaps(ws[i], SLOTS[meal])) return true;
+    return false;
   }
 
-  var pool = [];
-  DEALS.forEach(function (d, i) { if (validToday(d)) pool.push(i); });
-  if (!pool.length) DEALS.forEach(function (d, i) { pool.push(i); });
+  function containsMinute(w, m) {
+    if (m >= w.start && m < w.end) return true;
+    if (w.end > 1440 && m + 1440 >= w.start && m + 1440 < w.end) return true;
+    return false;
+  }
 
-  // Preferred first: lunch-friendly, then daytime, then late-night only.
-  var ordered = pool.slice().sort(function (a, b) {
-    return lunchScore(DEALS[b]) - lunchScore(DEALS[a]) || a - b;
-  });
-  var preferred = ordered.filter(function (i) { return lunchScore(DEALS[i]) === 2; });
-  if (!preferred.length) preferred = ordered.filter(function (i) { return lunchScore(DEALS[i]) >= 1; });
-  if (!preferred.length) preferred = ordered;
+  function isOpenNow(d, at) {
+    var key = dayKeyOf(at);
+    var m = minutesOf(at);
+    var ws = windowsFor(d, key);
+    for (var i = 0; i < ws.length; i++) if (containsMinute(ws[i], m)) return true;
+    if (m < 300) {
+      var pw = windowsFor(d, dayKeyOf(addDays(at, -1)));
+      for (var j = 0; j < pw.length; j++) if (pw[j].end > 1440 && m + 1440 < pw[j].end) return true;
+    }
+    return false;
+  }
 
-  // Stable default for the day, rotating day to day.
-  var dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-  var current = preferred[dayNumber % preferred.length];
-  var shared = false;
+  function mealsFor(d, key) {
+    return Object.keys(SLOTS).filter(function (k) { return supportsMeal(d, k, key); });
+  }
+
+  // ---------- State ----------
+  var now = new Date();
+  var holiday = holidayFor(now);
 
   var pickParam = null;
   try { pickParam = new URLSearchParams(window.location.search).get("pick"); } catch (e) {}
+  var sharedIndex = null;
   if (pickParam !== null && /^\d+$/.test(pickParam)) {
-    var n = Number(pickParam);
-    if (n >= 0 && n < DEALS.length) { current = n; shared = true; }
+    var pn = Number(pickParam);
+    if (pn >= 0 && pn < DEALS.length) sharedIndex = pn;
   }
 
-  var seen = [current];
+  var state = {
+    meal: slotForMinutes(minutesOf(now)),
+    openNow: sharedIndex === null, // ON by default unless a shared ?pick= link is opened
+    dayOffset: 0,
+    shared: sharedIndex !== null
+  };
+
+  var current = -1;
+  var ordered = [];
+  var pool = [];
+  var seen = [];
   var statusTimer = null;
+
+  function targetDate() { return state.dayOffset ? addDays(now, state.dayOffset) : now; }
+
+  function buildPool() {
+    var key = dayKeyOf(targetDate());
+    pool = [];
+    DEALS.forEach(function (d, i) { if (validOn(d, key)) pool.push(i); });
+    var list = pool.filter(function (i) { return supportsMeal(DEALS[i], state.meal, key); });
+    if (state.openNow && state.dayOffset === 0) {
+      list = list.filter(function (i) { return isOpenNow(DEALS[i], now); });
+    }
+    ordered = list.slice().sort(function (a, b) {
+      if (state.dayOffset || state.openNow) return a - b;
+      var ao = isOpenNow(DEALS[a], now) ? 1 : 0, bo = isOpenNow(DEALS[b], now) ? 1 : 0;
+      return bo - ao || a - b;
+    });
+  }
+
+  function defaultPick() {
+    if (!ordered.length) return -1;
+    var t = targetDate();
+    var dayNumber = Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 86400000);
+    return ordered[dayNumber % ordered.length];
+  }
 
   function setStatus(msg, ms) {
     var s = $("pickStatus");
@@ -703,15 +909,85 @@ details.browse[open] > summary { margin-bottom: 12px; }
 
   function pickUrl(i) { return PAGE_URL + "?pick=" + i; }
 
-  function renderPick() {
-    var d = DEALS[current];
-    var label;
-    if (shared && !validToday(d)) {
-      label = "Lunch pick · " + (d.days === "all" ? "Daily" : d.days.map(function (k) { return LONG[KEYS.indexOf(k)]; }).join(", "));
+  function kickerText() {
+    var t = targetDate();
+    var dayName = LONG[t.getDay()];
+    var prefix = state.dayOffset ? "Tomorrow's" : "Today's";
+    if (state.meal) return prefix + " " + MEAL_WORD[state.meal] + " · " + dayName;
+    if (state.openNow && !state.dayOffset) return "Open now · " + dayName;
+    var m = minutesOf(now);
+    if (!state.dayOffset && m >= 900 && m < 1020) return "This afternoon · " + dayName;
+    return prefix + " pick · " + dayName;
+  }
+
+  function renderFilters() {
+    var btns = document.querySelectorAll("#mealBar .meal");
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      var meal = b.getAttribute("data-meal");
+      var on;
+      if (meal === "open-now") on = state.openNow && state.dayOffset === 0;
+      else on = meal === state.meal;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+
+  function renderHoliday() {
+    var el = $("holidayBanner");
+    if (!holiday) { el.hidden = true; return; }
+    el.hidden = false;
+    if (holiday.major) {
+      el.textContent = "Holiday hours (" + holiday.name + ") — most spots have modified hours or are closed. Call ahead before going.";
     } else {
-      label = "Today's lunch · " + LONG[todayIdx];
+      el.textContent = "Holiday hours (" + holiday.name + ") — some spots have modified hours or close early. Call ahead before going.";
+    }
+  }
+
+  function fmtTime(d) {
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? "PM" : "AM";
+    h = h % 12; if (h === 0) h = 12;
+    return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
+  }
+
+  function renderEmpty() {
+    var mealName = state.meal ? MEAL_TITLE[state.meal] : "this time of day";
+    var msg;
+    if (state.openNow && state.dayOffset === 0) {
+      msg = "No verified deals open right now for " + mealName + " — tap 'Show closed / tomorrow's lunch' or switch meal time.";
+      if (holiday) msg += " It's " + holiday.name + ", so holiday hours may differ.";
+    } else {
+      msg = "No verified " + (state.meal ? MEAL_WORD[state.meal] + " " : "") + "deals" + (state.dayOffset ? " tomorrow" : " today") + " — switch meal time or try tomorrow's lunch.";
+    }
+    $("pickEmptyMsg").textContent = msg;
+    $("showClosed").hidden = !(state.openNow && state.dayOffset === 0);
+    $("pickBody").hidden = true;
+    $("pickEmpty").hidden = false;
+    $("pickActions").hidden = true;
+    $("lunchPick").removeAttribute("data-pick");
+    $("pickFoot").textContent = "";
+  }
+
+  function renderPick() {
+    renderFilters();
+    renderHoliday();
+
+    if (current < 0) {
+      $("pickLabel").textContent = kickerText();
+      renderEmpty();
+      return;
+    }
+    $("pickBody").hidden = false;
+    $("pickEmpty").hidden = true;
+    $("pickActions").hidden = false;
+
+    var d = DEALS[current];
+    var label = kickerText();
+    if (state.shared && !validOn(d, dayKeyOf(now))) {
+      label = "Shared pick · " + (d.days === "all" ? "Daily" : d.days.map(function (k) { return LONG[KEYS.indexOf(k)]; }).join(", "));
     }
     $("pickLabel").textContent = label;
+
     var a = $("pickName");
     a.textContent = d.name;
     a.href = d.href;
@@ -727,11 +1003,42 @@ details.browse[open] > summary { margin-bottom: 12px; }
     var note = $("pickNote");
     note.textContent = d.note || "";
     note.hidden = !d.note;
-    $("pickFoot").textContent = pool.length + " deals available today";
+
+    var avail = $("pickAvail");
+    var open = isOpenNow(d, now);
+    var txt = "", cls = "pick-avail";
+    if (state.dayOffset) {
+      txt = "For tomorrow's lunch. Check the listed hours before going.";
+    } else if (holiday) {
+      txt = open
+        ? "Listed hours include " + fmtTime(now) + ", but holiday hours are unverified. Call ahead."
+        : "Outside listed hours at " + fmtTime(now) + ", and holiday hours are unverified. Call ahead.";
+      cls += " warn";
+    } else if (open) {
+      txt = "Listed hours include now (" + fmtTime(now) + ").";
+      cls += " ok";
+    } else {
+      txt = "Outside listed hours right now (" + fmtTime(now) + ").";
+      cls += " warn";
+    }
+    avail.textContent = txt;
+    avail.className = cls;
+
+    var n = ordered.length;
+    var foot;
+    if (state.shared && ordered.indexOf(current) === -1) {
+      foot = "Shared pick · " + n + " deal" + (n === 1 ? "" : "s") + " match the current filters";
+    } else {
+      foot = n + " deal" + (n === 1 ? "" : "s") + " match" + (n === 1 ? "es" : "");
+      if (state.openNow && !state.dayOffset) foot += " · open now";
+      if (state.dayOffset) foot += " · tomorrow";
+    }
+    $("pickFoot").textContent = foot;
     $("lunchPick").setAttribute("data-pick", String(current));
   }
 
   function updateUrl() {
+    if (current < 0) return;
     try {
       var u = new URL(window.location.href);
       u.searchParams.set("pick", String(current));
@@ -739,14 +1046,57 @@ details.browse[open] > summary { margin-bottom: 12px; }
     } catch (e) {}
   }
 
+  function refilter() {
+    buildPool();
+    current = defaultPick();
+    seen = current >= 0 ? [current] : [];
+    setStatus("");
+    renderPick();
+  }
+
+  buildPool();
+  current = state.shared ? sharedIndex : defaultPick();
+  seen = current >= 0 ? [current] : [];
+
+  $("mealBar").addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest(".meal") : null;
+    if (!b) return;
+    var meal = b.getAttribute("data-meal");
+    state.shared = false;
+    if (meal === "open-now") {
+      state.openNow = !(state.openNow && state.dayOffset === 0);
+      state.dayOffset = 0;
+    } else {
+      if (state.meal === meal && state.dayOffset === 0) state.meal = null; // tap again to clear the meal filter
+      else state.meal = meal;
+      state.dayOffset = 0;
+    }
+    refilter();
+  });
+
+  $("showClosed").addEventListener("click", function () {
+    state.openNow = false;
+    state.shared = false;
+    refilter();
+  });
+  $("tomorrowLunch").addEventListener("click", function () {
+    state.dayOffset = 1;
+    state.meal = "lunch";
+    state.openNow = false;
+    state.shared = false;
+    refilter();
+  });
+
   $("pickAnother").addEventListener("click", function () {
+    if (!ordered.length) return;
+    state.shared = false;
+    if (ordered.indexOf(current) === -1) seen = [];
     var remaining = ordered.filter(function (i) { return seen.indexOf(i) === -1; });
     if (!remaining.length) {
       seen = [current];
       remaining = ordered.filter(function (i) { return i !== current; });
       if (!remaining.length) return;
     }
-    // Walk forward from the current position in the ordered pool.
     var start = ordered.indexOf(current);
     var next = remaining[0];
     if (start !== -1) {
@@ -756,7 +1106,6 @@ details.browse[open] > summary { margin-bottom: 12px; }
       }
     }
     current = next;
-    shared = false;
     seen.push(current);
     setStatus("");
     renderPick();
@@ -765,7 +1114,8 @@ details.browse[open] > summary { margin-bottom: 12px; }
 
   function summaryText() {
     var d = DEALS[current];
-    var line1 = "Today's lunch: " + d.name + " — " + d.deal + " (" + d.price + ")";
+    var what = state.meal ? MEAL_WORD[state.meal] : "pick";
+    var line1 = (state.dayOffset ? "Tomorrow's " : "Today's ") + what + ": " + d.name + " — " + d.deal + " (" + d.price + ")";
     var line2 = d.when + " · " + d.area + ", " + d.address;
     return line1 + "\n" + line2 + "\n" + pickUrl(current);
   }
@@ -796,11 +1146,13 @@ details.browse[open] > summary { margin-bottom: 12px; }
   }
 
   $("pickShare").addEventListener("click", function () {
+    if (current < 0) return;
     var d = DEALS[current];
     var text = summaryText();
+    var what = state.meal ? MEAL_WORD[state.meal] : "pick";
     if (isMobile() && navigator.share) {
       navigator.share({
-        title: "Today's lunch: " + d.name,
+        title: "Today's " + what + ": " + d.name,
         text: text.split("\n").slice(0, 2).join("\n"),
         url: pickUrl(current)
       }).then(function () {}, function (err) {
@@ -819,7 +1171,13 @@ details.browse[open] > summary { margin-bottom: 12px; }
     pool: function () { return pool.slice(); },
     ordered: function () { return ordered.slice(); },
     current: function () { return current; },
-    scores: function () { return DEALS.map(lunchScore); }
+    state: function () { return { meal: state.meal, openNow: state.openNow, dayOffset: state.dayOffset, shared: state.shared }; },
+    holiday: function () { return holiday; },
+    info: function (i, at) {
+      at = at || now;
+      return { windows: windowsFor(DEALS[i], dayKeyOf(at)), meals: mealsFor(DEALS[i], dayKeyOf(at)), open: isOpenNow(DEALS[i], at) };
+    },
+    deals: function () { return DEALS.map(function (d, i) { return i + ": " + d.name + " | " + d.when; }); }
   };
 })();
 </script>
