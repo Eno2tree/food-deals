@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Daily and weekly food deals and specials in West San Jose, Campbell, Willow Glen and nearby.">
+<title>Food deals · West San Jose, Campbell &amp; nearby</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --surface-2: #efefec;
+  --text: #1b1b1a;
+  --muted: #5f5f5a;
+  --border: #e1e1dc;
+  --accent: #c2410c;
+  --accent-soft: #fff1e8;
+  --accent-text: #ffffff;
+  --price: #166534;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.04);
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121211;
+    --surface: #1c1c1a;
+    --surface-2: #262624;
+    --text: #f1f1ee;
+    --muted: #a6a6a0;
+    --border: #323230;
+    --accent: #fb923c;
+    --accent-soft: #3a2416;
+    --accent-text: #1b1b1a;
+    --price: #4ade80;
+    --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+header h1 { margin: 0 0 4px; font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.15; }
+header .sub { margin: 0 0 16px; color: var(--muted); font-size: .95rem; }
+
+.finder {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.search { position: relative; }
+.search input {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  padding: 12px 36px 12px 38px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search input:focus, select:focus, button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.search .icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; display: flex; }
+.search .clear {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.search .clear[hidden] { display: none; }
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 2px;
+}
+.day {
+  flex: 0 1 auto;
+  min-width: 52px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: .95rem;
+  cursor: pointer;
+  user-select: none;
+}
+.toggle[hidden] { display: none; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.field label { display: block; font-size: .78rem; font-weight: 600; color: var(--muted); margin: 0 0 4px 2px; text-transform: uppercase; letter-spacing: .04em; }
+select {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 28px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--surface-2);
+  color: var(--text);
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 2px 12px;
+  min-height: 36px;
+}
+.count { color: var(--muted); font-size: .92rem; }
+.reset {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.reset[hidden] { display: none; }
+
+.deals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.card-id { min-width: 0; }
+.daytag {
+  display: inline-block;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.name { margin: 0; font-size: 1.08rem; line-height: 1.25; }
+.name a { color: var(--text); text-decoration: none; }
+.name a:hover { text-decoration: underline; }
+.price {
+  flex: 0 0 auto;
+  max-width: 45%;
+  text-align: right;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--price);
+  line-height: 1.3;
+}
+.deal { margin: 8px 0 0; }
+.when { margin: 2px 0 0; color: var(--muted); font-size: .93rem; }
+.where { margin: 8px 0 0; font-size: .9rem; color: var(--muted); }
+.where b { color: var(--text); font-weight: 600; }
+.note { margin: 6px 0 0; font-size: .86rem; color: var(--muted); font-style: italic; }
+.empty {
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 28px 16px;
+}
+.empty[hidden] { display: none; }
+footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: .85rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+@media (min-width: 640px) {
+  .wrap { padding-top: 32px; }
+  header h1 { font-size: 2.1rem; }
+  .controls { grid-template-columns: repeat(4, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Food deals</h1>
+    <p class="sub" id="subtitle">West San Jose, Campbell, Willow Glen &amp; nearby</p>
+  </header>
+
+  <section class="finder" aria-label="Find a deal">
+    <div class="search">
+      <label class="sr-only" for="q">Search</label>
+      <span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+      <input id="q" type="search" placeholder="Search spots, dishes, areas" autocomplete="off" enterkeyhint="search">
+      <button class="clear" id="clear" type="button" aria-label="Clear search" hidden>&times;</button>
+    </div>
+
+    <div class="days" id="days" role="group" aria-label="Day"></div>
+
+    <label class="toggle" id="everydayWrap" hidden>
+      <input type="checkbox" id="everyday" checked>
+      <span>Include everyday deals</span>
+    </label>
+
+    <div class="controls">
+      <div class="field"><label for="cat">Category</label><select id="cat"></select></div>
+      <div class="field"><label for="budget">Budget</label><select id="budget"></select></div>
+      <div class="field"><label for="area">Neighborhood</label><select id="area"></select></div>
+      <div class="field"><label for="sort">Sort</label><select id="sort"></select></div>
+    </div>
+  </section>
+
+  <div class="statusbar">
+    <span class="count" id="count" aria-live="polite"></span>
+    <button class="reset" id="reset" type="button" hidden>Reset</button>
+  </div>
+
+  <ul class="deals" id="list"></ul>
+  <div class="empty" id="empty" hidden>No deals match. Try clearing a filter or resetting.</div>
+
+  <footer>Updated Dec 25, 2026 · Deals and prices can change.</footer>
+</div>
+
+<script id="deals-data" type="application/json">[{"name":"Taqueria Eduardo","href":"https://taqueria-eduardo.locallya.com/menu","area":"West San Jose","address":"3123 Williamsburg Dr","deal":"Everyday low prices: regular taco, taco plate, breakfast burrito. At 375 S Bascom Ave, weekday lunch specials: Mon 3 flautas, Tue 3 enchiladas, Wed chicken fajitas, Thu 2 tacos, Fri chili verde.","when":"Every day. Mon–Fri 10 AM–10 PM, Sat–Sun 9 AM–10 PM","price":"Tacos from $2.10","minPrice":2.1,"note":"Bascom lunch special prices are not published.","days":"all","cats":["tacos"]},{"name":"Costco Food Court","href":"https://www.restaurantji.com/ca/san-jose/costco-food-court-2/","area":"San Jose","address":"5301 Almaden Expy","deal":"Hot dog combo and pizza by the slice.","when":"Every day, during warehouse hours","price":"$1.50 hot dog + soda · $1.99 slice","minPrice":1.5,"note":"Membership is generally required.","days":"all","cats":["grocery"]},{"name":"Craving Pizza","href":"https://cravingpizzas.com/deals","area":"Willow Glen","address":"1111 Meridian Ave","deal":"Lunch special: 8-inch pizza, any 2 toppings, and a soda.","when":"Daily, 11 AM–3 PM","price":"$9.95","minPrice":9.95,"note":"","days":"all","cats":["pizza"]},{"name":"Sushi Confidential","href":"https://ultimatehappyhours.com/restaurants/sushi-confidential-campbell/","area":"Downtown Campbell","address":"247 E Campbell Ave","deal":"Happy hour poke taco, avocado roll, edamame, sweet potato fries, plus rolls.","when":"Daily 3–6 PM; Fri & Sat also 10–11:30 PM","price":"From $6 · rolls $11","minPrice":6,"note":"","days":"all","cats":["asian","happy"]},{"name":"Capers Eat & Drink","href":"https://www.caperseatanddrink.com/eventmenus?menu=happy-hour","area":"Campbell","address":"1710 W Campbell Ave","deal":"Happy hour buffalo wings, chilled prawns, sliders, and street tacos.","when":"All day Monday, daily 2–6 PM, and the hour before closing","price":"Wings $2.50 · sliders $5 · tacos $5","minPrice":2.5,"note":"Wings and prawns have a minimum of 3. No to-go orders.","days":"all","cats":["happy","pizza"]},{"name":"EMC Seafood & Raw Bar","href":"https://happyhourfriends.com/ca/san-jose/venue/emc-seafood-raw-bar","area":"Santana Row","address":"378 Santana Row","deal":"Happy hour oysters, sushi rolls, and small plates.","when":"Daily, 3–6 PM","price":"Oyster $2 · rolls $9","minPrice":2,"note":"","days":"all","cats":["asian","happy"]},{"name":"Pier 402","href":"https://pier402sj.com/happy-hour/","area":"West San Jose","address":"238 Race St","deal":"Happy hour shrimp or fish taco, shrimp slider, lobster taco.","when":"Mon–Fri 3–7 PM, and all day Sunday","price":"Shrimp/fish taco $3 · slider $4","minPrice":3,"note":"","days":["mon","tue","wed","thu","fri","sun"],"cats":["happy"]},{"name":"Sprouts","href":"https://www.sprouts.com/store/ca/san-jose/","area":"West San Jose","address":"5205 Prospect Rd","deal":"Build-your-own deli sandwich.","when":"Every day","price":"From $4.99","minPrice":4.99,"note":"Add-ons cost extra.","days":"all","cats":["grocery"]},{"name":"Square Pie Guys","href":"https://www.squarepieguys.com/campbelldeals","area":"Downtown Campbell","address":"501 E Campbell Ave","deal":"Big Box Monday: buy one pie, get the second for $12.05.","when":"Mondays in December, including Dec 28","price":"Second pie $12.05","minPrice":12.05,"note":"App, website, and in-store. Not on delivery apps.","days":["mon"],"cats":["pizza"]},{"name":"Doppio Zero","href":"https://happyhourfriends.com/ca/silicon-valley/venue/doppio-zero-campbell","area":"Downtown Campbell","address":"220 E Campbell Ave","deal":"Happy hour small plates and 6-inch pizzas.","when":"Mon–Thu, 4:30–6 PM","price":"Small plates $6–$12 · pizza $10","minPrice":6,"note":"","days":["mon","tue","wed","thu"],"cats":["pizza","happy"]},{"name":"Adelita's Taqueria","href":"https://adelitastaqueria.com/","area":"Cambrian","address":"1896 Curtner Ave","deal":"Monday tamales plate.","when":"Mondays","price":"$12","minPrice":12,"note":"Dine-in only.","days":["mon"],"cats":["tacos"]},{"name":"Mountain Mike's Pizza","href":"https://www.mountainmikespizza.com/locations/hamilton-e-hamilton/","area":"Campbell","address":"301 E Hamilton Ave","deal":"My Meal Deal: calzone, mini pizza, or wings, plus a bottled drink.","when":"Mon–Thu, dine-in and carryout","price":"From $9.99","minPrice":9.99,"note":"Limited-time chain offer.","days":["mon","tue","wed","thu"],"cats":["pizza"]},{"name":"Suvai – Taste of India","href":"https://restaurantjump.com/suvai-taste-of-india-95129/","area":"West San Jose","address":"5205 Prospect Rd","deal":"Weekday lunch buffet, with naan or dosa.","when":"Mon–Fri, 11 AM–2:30 PM","price":"$19.95","minPrice":19.95,"note":"","days":["mon","tue","wed","thu","fri"],"cats":["asian"]},{"name":"La Burrita","href":"https://local.yahoo.com/info-226548895-la-burrita-san-jose/","area":"Cambrian","address":"3146 S Bascom Ave","deal":"Taco Tuesday: al pastor, carnitas, or chicken.","when":"Tuesdays, 4–10 PM or until sold out","price":"99¢","minPrice":0.99,"note":"A 2026 review said cash only.","days":["tue"],"cats":["tacos"]},{"name":"El Bombero 408","href":"https://www.restaurantji.com/ca/san-jose/el-bombero-/","area":"West San Jose","address":"1551 Parkmoor Ave","deal":"Taco Tuesday street tacos on handmade tortillas.","when":"Tuesdays, 11 AM–10 PM","price":"$2","minPrice":2,"note":"","days":["tue"],"cats":["tacos"]},{"name":"Taqueria Milagro","href":"https://www.taqueriamilagro.com/specials","area":"Willow Glen","address":"2222 Lincoln Ave","deal":"Taco Tuesday street tacos: chicken, carnitas, or pastor.","when":"Tuesdays","price":"$2.50","minPrice":2.5,"note":"Closed Mondays.","days":["tue"],"cats":["tacos"]},{"name":"El Halal Amigos","href":"https://elhalalamigos.com/","area":"Willow Glen","address":"1100 Lincoln Ave","deal":"Taco Tuesday tacos, plus agua frescas.","when":"Tuesdays, 11:30 AM–9 PM","price":"$2 tacos · $3 agua frescas","minPrice":2,"note":"Halal.","days":["tue"],"cats":["tacos"]},{"name":"Tostadas","href":"https://tostadassj.com/specials","area":"Campbell","address":"200 E Hamilton Ave","deal":"Taco Tuesday: signature tacos, specially priced.","when":"Tuesdays, all day","price":"Price not published","minPrice":null,"note":"Happy hour Mon–Fri 2–6 PM; food prices not published.","days":["tue"],"cats":["tacos"]},{"name":"Craving Pizza","href":"https://cravingpizzas.com/deals","area":"Willow Glen","address":"1111 Meridian Ave","deal":"Tasty Tuesday: garlic cheese sticks with marinara.","when":"Tuesdays only","price":"$5","minPrice":5,"note":"","days":["tue"],"cats":["pizza"]},{"name":"Adelita's Taqueria","href":"https://adelitastaqueria.com/","area":"Cambrian","address":"1896 Curtner Ave","deal":"Tuesday enchiladas plate.","when":"Tuesdays","price":"$12","minPrice":12,"note":"Dine-in only.","days":["tue"],"cats":["tacos"]},{"name":"Puesto","href":"https://www.eatpuesto.com/location/santa-clara/","area":"Santa Clara","address":"2752 Augustine Dr","deal":"Taco Tuesday: half off tacos.","when":"Tuesdays, 3 PM to close","price":"Half off","minPrice":null,"note":"Dine-in only.","days":["tue"],"cats":["tacos"]},{"name":"El Guapo's","href":"https://www.seeyathere.com/happy-hours/campbell-ca","area":"Downtown Campbell","address":"266 E Campbell Ave","deal":"Happy hour street tacos, crispy tacos, and quesadillas.","when":"Tue–Sun, 3–6 PM","price":"Street tacos $2 · quesadillas $9","minPrice":2,"note":"","days":["tue","wed","thu","fri","sat","sun"],"cats":["tacos","happy"]},{"name":"Eureka!","href":"https://eurekarestaurantgroup.com/locations/cupertino","area":"Cupertino","address":"19369 Stevens Creek Blvd","deal":"Half-off double smash burger and fries.","when":"Wednesdays, all day","price":"Half off","minPrice":null,"note":"","days":["wed"],"cats":["pizza"]},{"name":"Sprouts","href":"https://www.sprouts.com/faqs/what-is-sushi-wednesday/","area":"West San Jose","address":"5205 Prospect Rd","deal":"Sushi Wednesday: select sushi rolls.","when":"Wednesdays","price":"$5","minPrice":5,"note":"","days":["wed"],"cats":["grocery","asian"]},{"name":"Craving Pizza","href":"https://cravingpizzas.com/deals","area":"Willow Glen","address":"1111 Meridian Ave","deal":"Buy one pizza, get the second half off.","when":"Wednesdays only","price":"Second pizza 50% off","minPrice":null,"note":"Code BOGO50 online.","days":["wed"],"cats":["pizza"]},{"name":"Adelita's Taqueria","href":"https://adelitastaqueria.com/","area":"Cambrian","address":"1896 Curtner Ave","deal":"Wednesday pozole.","when":"Wednesdays","price":"$12","minPrice":12,"note":"Dine-in only.","days":["wed"],"cats":["tacos"]},{"name":"The Table","href":"https://thetablesj.com/happy-hour/","area":"Willow Glen","address":"1110 Willow St","deal":"Happy hour fish taco, chicharrones, and snacks.","when":"Wed–Sun, 2–5:30 PM","price":"Fish taco $7 · chicharrones $5","minPrice":5,"note":"","days":["wed","thu","fri","sat","sun"],"cats":["happy"]},{"name":"Wild Rose Eatery","href":"https://www.wildroseeatery.com/happy-hour","area":"Downtown Campbell","address":"200 E Campbell Ave","deal":"Happy hour oysters, wagyu slider, and steak tacos.","when":"Tue–Thu 5–10 PM; Fri–Sat 5–8 PM","price":"Oysters $3 · slider $5 · steak tacos $7","minPrice":3,"note":"Closed Sunday and Monday.","days":["tue","wed","thu","fri","sat"],"cats":["happy"]},{"name":"Adelita's Taqueria","href":"https://adelitastaqueria.com/","area":"Cambrian","address":"1896 Curtner Ave","deal":"Thursday fajitas plate.","when":"Thursdays","price":"$15","minPrice":15,"note":"Dine-in only.","days":["thu"],"cats":["tacos"]},{"name":"Adelita's Taqueria","href":"https://adelitastaqueria.com/","area":"Cambrian","address":"1896 Curtner Ave","deal":"Sunday fish and prawn low-carb plate.","when":"Sundays","price":"$17","minPrice":17,"note":"Dine-in only.","days":["sun"],"cats":["tacos"]},{"name":"Pacific Catch","href":"https://ultimatehappyhours.com/restaurants/pacific-catch/","area":"Campbell","address":"1875 S Bascom Ave #550","deal":"Aloha Hour chips and salsa, fries, Thai Brussels sprouts, Baja-style tacos, and sushi.","when":"Mon–Fri 3–6 PM; Sat–Sun 3–5 PM","price":"Share plates $5 · tacos $7 · sushi $9","minPrice":5,"note":"Pruneyard. Menu updated Dec 15, 2026.","days":"all","cats":["happy"]},{"name":"Left Bank Brasserie","href":"https://leftbank.com/santana-row-menu/happy-hour/","area":"Santana Row","address":"377 Santana Row Suite 1100","deal":"Happy hour olives, pommes frites, garlic dip, sliders, mussels, and oysters.","when":"Mon–Fri, 3–6 PM","price":"From $7 · sliders $9","minPrice":7,"note":"Excludes holidays.","days":["mon","tue","wed","thu","fri"],"cats":["happy"]},{"name":"Suspiro","href":"https://suspirosj.com/menu/happy-hour","area":"West San Jose","address":"3060 Olsen Dr","deal":"Happy hour empanada, beef or seasonal vegetables, with huancaína sauce.","when":"Mon–Thu, 2–5 PM, bar and courtyard patio","price":"Empanada $5","minPrice":5,"note":"","days":["mon","tue","wed","thu"],"cats":["happy"]},{"name":"Buca di Beppo","href":"https://dineatbuca.com/lunch-menu/","area":"Campbell","address":"1875 S Bascom Ave","deal":"Lunch combo: pasta, fresh bread, and salad. Spaghetti marinara and fettuccine alfredo are among the $10.99 combos.","when":"Mon–Fri, opening until 3 PM","price":"From $10.99","minPrice":10.99,"note":"Dine-in, delivery, or takeout.","days":["mon","tue","wed","thu","fri"],"cats":["pizza"]},{"name":"Oren's Hummus","href":"https://orenshummus.com/happy-hour/","area":"Cupertino","address":"19419 Stevens Creek Blvd","deal":"Happy hour falafel side, french fries, schnitzel bites, and select dips.","when":"Mon–Thu, 3–5 PM","price":"Falafel or fries $4 · schnitzel bites $5","minPrice":4,"note":"","days":["mon","tue","wed","thu"],"cats":["happy"]},{"name":"Benihana","href":"https://www.benihana.com/happenings/benihana-happy-hour/","area":"Cupertino","address":"2074 Vallco Pkwy","deal":"Happy hour edamame, spring roll, onion rings, chicken satay, and snack rolls, plus $6 and $9 bites.","when":"Mon–Fri, 3–6 PM","price":"From $3","minPrice":3,"note":"Chain happy hour. Menu and availability may vary by location.","days":["mon","tue","wed","thu","fri"],"cats":["asian","happy"]},{"name":"BJ's Restaurant & Brewhouse","href":"https://www.bjsrestaurants.com/marketing-pages/deals-and-offers/happyhour","area":"Cupertino","address":"10690 N De Anza Blvd","deal":"Happy hour chips with guacamole and salsa, sliders, pot stickers, avocado egg rolls, and personal deep dish pizza.","when":"All day Sunday, Mon–Fri 3–7 PM, and Mon–Thu 9 PM to close","price":"Chips & guac $4 · apps and pizza $7","minPrice":4,"note":"Bar only. Dine-in.","days":["mon","tue","wed","thu","fri","sun"],"cats":["happy","pizza"]},{"name":"Birk's","href":"https://happyhourfriends.com/ca/silicon-valley/venue/birk-s","area":"Santa Clara","address":"3955 Freedom Cir","deal":"Happy hour half off most bar food, including sliders, flatbread, and garlic fries. Raw oysters $2 on Friday.","when":"Mon–Fri 3:30–6 PM; Sat 5–7 PM","price":"Half off · Friday oysters $2","minPrice":2,"note":"","days":["mon","tue","wed","thu","fri","sat"],"cats":["happy"]},{"name":"Agua Salada Seafood","href":"https://happyhourfriends.com/ca/san-jose/venue/agua-salada-contemporary-mexican-seafood","area":"West San Jose","address":"3132 Williams Rd","deal":"Street tacos, including steak, chicken, and shrimp on Tuesday.","when":"Monday and Tuesday, all day","price":"$3","minPrice":3,"note":"","days":["mon","tue"],"cats":["tacos"]},{"name":"The FAB","href":"https://happyhourfriends.com/ca/san-jose/venue/the-fab","area":"San Jose","address":"110 Paseo de San Antonio","deal":"Happy hour street tacos, quesabirrias, and quesadillas.","when":"Mon–Fri, 3–6 PM","price":"Street tacos $2 · quesabirrias $5","minPrice":2,"note":"Downtown San Jose.","days":["mon","tue","wed","thu","fri"],"cats":["tacos","happy"]},{"name":"The Farmers Union","href":"https://happyhourfriends.com/ca/san-jose/venue/the-farmers-union","area":"San Jose","address":"151 W Santa Clara St","deal":"Happy hour biscuits, Kennebec fries, brisket or salmon taco, and wings.","when":"Mon–Fri, 3–6 PM","price":"Biscuits or fries $5 · taco $7","minPrice":5,"note":"Downtown San Jose.","days":["mon","tue","wed","thu","fri"],"cats":["happy"]},{"name":"Willow Street Wood-Fired Pizza","href":"https://happyhourfriends.com/ca/san-jose/venue/willow-street-wood-fired-pizza-willow-glen","area":"Willow Glen","address":"1072 Willow St","deal":"Happy hour crispy chickpeas, Willow wings, and discounted small plates, including mini pizza.","when":"Mon–Fri, 4–6 PM","price":"Chickpeas $2.50 · wings $5","minPrice":2.5,"note":"Wings are listed as 5 or 10 pieces.","days":["mon","tue","wed","thu","fri"],"cats":["pizza","happy"]},{"name":"The Counter","href":"https://happyhourfriends.com/ca/san-jose/venue/the-counter","area":"Santana Row","address":"3055 Olin Ave Ste 1035","deal":"Happy hour parmesan fries, sweet sriracha Brussels sprouts, mini cheeseburgers, and wings.","when":"Mon–Fri, 3–6 PM","price":"Fries or Brussels sprouts $4 · sliders $8","minPrice":4,"note":"","days":["mon","tue","wed","thu","fri"],"cats":["happy","pizza"]},{"name":"LB Steak","href":"https://happyhourfriends.com/ca/san-jose/venue/lb-steak-santana-row","area":"Santana Row","address":"334 Santana Row #1000","deal":"Happy hour french fries, crispy calamari, truffle fries, and wagyu sliders.","when":"Mon–Fri, 3–5 PM","price":"Fries $4 · calamari $6","minPrice":4,"note":"","days":["mon","tue","wed","thu","fri"],"cats":["happy"]},{"name":"Meso Modern Mediterranean","href":"https://happyhourfriends.com/ca/san-jose/venue/meso-modern-mediterranean","area":"West San Jose","address":"3060 Olsen Dr Ste 50","deal":"Happy hour falafel slider, dolmades, and lamb slider.","when":"Mon–Fri, 3–6 PM","price":"Falafel slider $8 · lamb slider $9","minPrice":8,"note":"","days":["mon","tue","wed","thu","fri"],"cats":["happy"]},{"name":"El Jardín Tequila Bar","href":"https://happyhourfriends.com/ca/san-jose/venue/el-jardin","area":"Santana Row","address":"368 Santana Row","deal":"Happy hour: 3 tacos of the same kind for the price of 2.","when":"Mon–Fri, 3–6 PM","price":"3 for the price of 2","minPrice":null,"note":"Regular tacos are listed at $6–$9 each.","days":["mon","tue","wed","thu","fri"],"cats":["tacos","happy"]},{"name":"La Pizza & La Pasta","href":"https://happyhourfriends.com/ca/san-jose/venue/la-pizza-la-pasta","area":"Santa Clara","address":"2855 Stevens Creek Blvd","deal":"Happy hour beef carpaccio, meatballs, focaccia, and bruschetta.","when":"Mon–Thu, 3–6 PM","price":"Carpaccio $5 · meatballs $7","minPrice":5,"note":"Valley Fair.","days":["mon","tue","wed","thu"],"cats":["pizza","happy"]},{"name":"Rookies Sports Lodge","href":"https://happyhourfriends.com/ca/san-jose/venue/rookies-sports-lodge-willow-glen","area":"Willow Glen","address":"1535 Meridian Ave #10","deal":"Happy hour jalapeño poppers, fried pickles, mac balls, sliders, and tots.","when":"Mon–Fri, 2–5 PM","price":"Poppers $6 · sliders $8","minPrice":6,"note":"","days":["mon","tue","wed","thu","fri"],"cats":["happy"]},{"name":"Sushi Confidential","href":"https://happyhourfriends.com/ca/san-jose/venue/sushi-confidential-willow-glen","area":"Willow Glen","address":"1140 Lincoln Ave #8","deal":"Happy hour poke taco, sweet potato fries, edamame, and rolls.","when":"Daily, 3–6 PM","price":"Poke taco $6 · rolls from $7","minPrice":6,"note":"Willow Glen location.","days":"all","cats":["asian","happy"]},{"name":"District","href":"https://happyhourfriends.com/ca/san-jose/venue/district","area":"San Jose","address":"65 N San Pedro St","deal":"Happy hour two-for-one oysters on the half shell, plus bites such as fries and wings.","when":"Daily, 5–6 PM","price":"2-for-1 oysters · bites $9","minPrice":9,"note":"San Pedro Square. Oyster price is not published.","days":"all","cats":["happy"]},{"name":"Yard House","href":"https://www.yardhouse.com/locations/ca/san-jose/san-jose-santana-row/8330","area":"Santana Row","address":"300 Santana Row Suite 101","deal":"Happy hour half off select appetizers and pizzas. Late night has $5–$8 food specials.","when":"Mon–Fri 3–6 PM; late night Sun and Mon–Wed 10–11:20 PM","price":"Half off · late night $5–$8","minPrice":5,"note":"Late-night days and prices are from a location listing.","days":["mon","tue","wed","thu","fri","sun"],"cats":["happy","pizza"]},{"name":"Straits","href":"https://totalhappyhour.com/restaurants/united-states/california/san-jose/straits-santana-row/","area":"Santana Row","address":"333 Santana Row Suite 1100","deal":"Happy hour appetizer menu.","when":"Mon–Fri, 3–6 PM; Monday continues later into the evening","price":"$5 appetizers","minPrice":5,"note":"","days":["mon","tue","wed","thu","fri"],"cats":["asian","happy"]},{"name":"Gyu-Kaku Japanese BBQ","href":"https://www.gyu-kaku.com/sanjose/","area":"San Jose","address":"28 N Almaden Ave Suite 70","deal":"Happy hour discounts on gyu-sushi and other small plates.","when":"Daily, 11:30 AM–6 PM","price":"Gyu-sushi 2 pcs $5.95","minPrice":5.95,"note":"Downtown San Jose. Sushi price from a December 2026 listing.","days":"all","cats":["asian","happy"]},{"name":"Amici's East Coast Pizzeria","href":"http://www.amicis.com/specials","area":"San Jose","address":"225 W Santa Clara St","deal":"Salad Mondays: 50% off any salad.","when":"Mondays, all day","price":"Half off","minPrice":null,"note":"Downtown San Jose.","days":["mon"],"cats":["pizza"]},{"name":"Amici's East Coast Pizzeria","href":"http://www.amicis.com/specials","area":"San Jose","address":"225 W Santa Clara St","deal":"20% off the entire bill.","when":"Thursdays","price":"20% off","minPrice":null,"note":"Downtown San Jose. Listed under Thursday on the specials page.","days":["thu"],"cats":["pizza"]},{"name":"Campbell Pizza","href":"https://www.seeyathere.com/specials/campbell-ca","area":"Campbell","address":"3393 S Winchester Blvd","deal":"Weekday lunch combos: burger, fries, and a drink; hot sandwich, chips, and a drink; or 2 pizza slices and a drink.","when":"Mon–Fri, 10 AM–2 PM","price":"$12.99","minPrice":12.99,"note":"From a December 2026 specials listing.","days":["mon","tue","wed","thu","fri"],"cats":["pizza"]},{"name":"Oriental Garden Restaurant","href":"https://www.seeyathere.com/specials/campbell-ca","area":"Campbell","address":"2895 S Bascom Ave","deal":"Chef's lunch specials, including chicken with vegetables and spicy orange beef or chicken.","when":"Mon–Fri 11:30 AM–2:30 PM; Sat 12–2:30 PM","price":"From $9.25","minPrice":9.25,"note":"Closed Sunday. From a December 2026 specials listing.","days":["mon","tue","wed","thu","fri","sat"],"cats":["asian"]},{"name":"One Fish Raw Bar","href":"https://www.seeyathere.com/happy-hours/campbell-ca","area":"Downtown Campbell","address":"193 E Campbell Ave","deal":"Happy hour oysters, plus chowder and other small plates.","when":"Wed–Fri, 4–5 PM","price":"Oysters $3.50","minPrice":3.5,"note":"Closed Monday and Tuesday.","days":["wed","thu","fri"],"cats":["happy"]},{"name":"Eureka!","href":"https://eurekarestaurantgroup.com/locations/cupertino","area":"Cupertino","address":"19369 Stevens Creek Blvd Ste 130","deal":"Happy hour a la carte tacos, half-order truffle cheese fries, and mac and cheese balls.","when":"Daily, 3–6 PM and 9 PM to close","price":"Tacos $4 · fries $4.75","minPrice":4,"note":"Food prices from a December 2026 listing.","days":"all","cats":["happy","pizza"]},{"name":"Copita Tequileria y Comida","href":"https://www.copitarestaurant.com/menu/rooftop-happy-hour","area":"Willow Glen","address":"1098 Lincoln Ave","deal":"Happy hour tacos, papas bravas, and guacamole.","when":"Mon–Thu 5–6:30 PM; Fri 3–5 PM","price":"Tacos from $8 for two","minPrice":8,"note":"","days":["mon","tue","wed","thu","fri"],"cats":["tacos","happy"]},{"name":"Show de Carnes Brazilian Steakhouse","href":"https://happyhourfriends.com/ca/san-jose/venue/show-de-carnes-brazilian-steakhouse","area":"West San Jose","address":"1000 El Paseo de Saratoga","deal":"Happy hour 25% off à la carte grilled meats.","when":"Mon–Fri and Sunday, 4–7 PM","price":"25% off","minPrice":null,"note":"","days":["mon","tue","wed","thu","fri","sun"],"cats":["happy"]},{"name":"Craving Pizza","href":"https://cravingpizzas.com/deals","area":"Willow Glen","address":"1111 Meridian Ave","deal":"Pick-up special: small 10-inch pizza with 2 toppings, or a large 14-inch with 2 toppings.","when":"Every day, pick-up only","price":"Small $11.95 · large $15.95","minPrice":11.95,"note":"","days":"all","cats":["pizza"]},{"name":"Tacos Al Pastor","href":"http://www.tacosalpastorsj.com/menu---specials.html","area":"West San Jose","address":"400 S Bascom Ave","deal":"Everyday low prices: taco chico, regular taco, and super taco.","when":"Every day. Mon–Sat 9 AM–9 PM, Sun 9 AM–8 PM","price":"Taco chico $3.50 · regular taco $3.99","minPrice":3.5,"note":"Also at 1629 Meridian Ave.","days":"all","cats":["tacos"]},{"name":"Falafel's Drive-In","href":"https://www.falafelsdrive-in.com/menu","area":"West San Jose","address":"2301 Stevens Creek Blvd","deal":"Everyday low prices: beef burrito, corn dog, hot dog, and small falafel sandwich.","when":"Every day","price":"Burrito or corn dog $4 · falafel sandwich $7.50","minPrice":4,"note":"","days":"all","cats":["grocery"]},{"name":"Zone 8 Sports Bar & Grill","href":"https://ultimatehappyhours.com/restaurants/zone-8-sports-bar-grill/","area":"San Jose","address":"1887 Matrix Blvd","deal":"Happy hour half off fry basket, calamari, mozzarella sticks, wontons, and other appetizers. Full order of 12 wings $12.","when":"Mon–Sat, 3–6 PM","price":"Half off · 12 wings $12","minPrice":null,"note":"Menu updated Dec 16, 2026.","days":["mon","tue","wed","thu","fri","sat"],"cats":["happy"]},{"name":"JINYA Ramen Bar","href":"https://happyhourfriends.com/ca/san-jose/venue/jinya-ramen-bar-san-jose","area":"San Jose","address":"925 Blossom Hill Rd #1637","deal":"Happy hour edamame, nikuman, Brussels sprouts tempura, and poke tacos.","when":"Daily, 3–5 PM","price":"Edamame or nikuman $3","minPrice":3,"note":"South San Jose.","days":"all","cats":["asian","happy"]},{"name":"Super Duper Burgers","href":"https://happyhourfriends.com/ca/san-jose/venue/super-duper-burgers","area":"West San Jose","address":"5399 Prospect Rd","deal":"Happy hour free order of fries with any happy hour drink.","when":"Mon–Fri, 4–6 PM","price":"Free fries with a drink","minPrice":null,"note":"","days":["mon","tue","wed","thu","fri"],"cats":["happy","pizza"]}]</script>
+<script>
+(function () {
+  "use strict";
+  var DEALS = JSON.parse(document.getElementById("deals-data").textContent);
+
+  var DAY_OPTIONS = [
+    { value: "all", label: "All" },
+    { value: "mon", label: "Mon" },
+    { value: "tue", label: "Tue" },
+    { value: "wed", label: "Wed" },
+    { value: "thu", label: "Thu" },
+    { value: "fri", label: "Fri" },
+    { value: "sat", label: "Sat" },
+    { value: "sun", label: "Sun" },
+    { value: "everyday", label: "Everyday" }
+  ];
+  var CAT_OPTIONS = [
+    { value: "all", label: "All categories" },
+    { value: "tacos", label: "Tacos & Mexican" },
+    { value: "pizza", label: "Burgers, Pizza & Wings" },
+    { value: "asian", label: "Asian & Comfort" },
+    { value: "happy", label: "Happy Hour" },
+    { value: "grocery", label: "Grocery & Deli" }
+  ];
+  var BUDGET_OPTIONS = [
+    { value: "all", label: "All prices" },
+    { value: "under5", label: "Under $5" },
+    { value: "under10", label: "Under $10" },
+    { value: "over10", label: "$10+" }
+  ];
+  var SORT_OPTIONS = [
+    { value: "area", label: "Area" },
+    { value: "cheap", label: "Cheapest" },
+    { value: "az", label: "A–Z" }
+  ];
+  var AREAS = [
+    "West San Jose", "Downtown Campbell", "Campbell", "Willow Glen", "Santana Row",
+    "Cambrian", "San Jose", "Cupertino", "Santa Clara"
+  ];
+  var DAY_NAMES = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+
+  var state = { query: "", day: "all", cat: "all", budget: "all", area: "all", sort: "area", includeEveryday: true };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var qEl = $("q"), clearEl = $("clear"), daysEl = $("days"), everydayWrap = $("everydayWrap"),
+      everydayEl = $("everyday"), catEl = $("cat"), budgetEl = $("budget"), areaEl = $("area"),
+      sortEl = $("sort"), countEl = $("count"), resetEl = $("reset"), listEl = $("list"), emptyEl = $("empty");
+
+  function dayLabel(deal) {
+    if (deal.days === "all") return "Daily";
+    return deal.days.map(function (d) { return DAY_NAMES[d]; }).join(" · ");
+  }
+  function matchesDay(deal, day, includeEveryday) {
+    if (day === "all") return true;
+    if (day === "everyday") return deal.days === "all";
+    if (deal.days === "all") return includeEveryday;
+    return deal.days.indexOf(day) !== -1;
+  }
+  function matchesBudget(deal, budget) {
+    if (budget === "all") return true;
+    if (deal.minPrice === null) return false;
+    if (budget === "under5") return deal.minPrice < 5;
+    if (budget === "under10") return deal.minPrice < 10;
+    return deal.minPrice >= 10;
+  }
+  function byName(a, b) { return a.name.localeCompare(b.name); }
+
+  function compute() {
+    var q = state.query.trim().toLowerCase();
+    var list = DEALS.filter(function (d) {
+      if (!matchesDay(d, state.day, state.includeEveryday)) return false;
+      if (state.cat !== "all" && d.cats.indexOf(state.cat) === -1) return false;
+      if (!matchesBudget(d, state.budget)) return false;
+      if (state.area !== "all" && d.area !== state.area) return false;
+      if (!q) return true;
+      var hay = [d.name, d.deal, d.when, d.price, d.area, d.address, d.note].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+    var sorted = list.slice();
+    if (state.sort === "az") sorted.sort(byName);
+    else if (state.sort === "cheap") {
+      sorted.sort(function (a, b) {
+        if (a.minPrice === null && b.minPrice === null) return byName(a, b);
+        if (a.minPrice === null) return 1;
+        if (b.minPrice === null) return -1;
+        return a.minPrice - b.minPrice;
+      });
+    } else {
+      sorted.sort(function (a, b) { return a.area.localeCompare(b.area) || byName(a, b); });
+    }
+    return sorted;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function card(d) {
+    var li = el("li", "card");
+    var top = el("div", "card-top");
+    var id = el("div", "card-id");
+    id.appendChild(el("span", "daytag", dayLabel(d)));
+    var h = el("h2", "name");
+    var a = el("a", null, d.name);
+    a.href = d.href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    h.appendChild(a);
+    id.appendChild(h);
+    top.appendChild(id);
+    top.appendChild(el("div", "price", d.price));
+    li.appendChild(top);
+    li.appendChild(el("p", "deal", d.deal));
+    li.appendChild(el("p", "when", d.when));
+    var where = el("p", "where");
+    where.appendChild(el("b", null, d.area));
+    where.appendChild(document.createTextNode(" · " + d.address));
+    li.appendChild(where);
+    if (d.note) li.appendChild(el("p", "note", d.note));
+    return li;
+  }
+
+  function render() {
+    var shown = compute();
+    var weekdaySelected = state.day !== "all" && state.day !== "everyday";
+    var frag = document.createDocumentFragment();
+    shown.forEach(function (d) { frag.appendChild(card(d)); });
+    listEl.textContent = "";
+    listEl.appendChild(frag);
+    emptyEl.hidden = shown.length > 0;
+    countEl.textContent = "Showing " + shown.length + " of " + DEALS.length + " deals";
+
+    var buttons = daysEl.querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-day") === state.day ? "true" : "false");
+    }
+    everydayWrap.hidden = !weekdaySelected;
+    everydayEl.checked = state.includeEveryday;
+    clearEl.hidden = state.query === "";
+
+    var filtersActive =
+      state.query.trim() !== "" ||
+      state.day !== "all" ||
+      state.cat !== "all" ||
+      state.budget !== "all" ||
+      state.area !== "all" ||
+      state.sort !== "area" ||
+      (weekdaySelected && !state.includeEveryday);
+    resetEl.hidden = !filtersActive;
+  }
+
+  function fillSelect(sel, options) {
+    options.forEach(function (o) {
+      var opt = document.createElement("option");
+      opt.value = o.value;
+      opt.textContent = o.label;
+      sel.appendChild(opt);
+    });
+  }
+
+  DAY_OPTIONS.forEach(function (o) {
+    var b = el("button", "day", o.label);
+    b.type = "button";
+    b.setAttribute("data-day", o.value);
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function () { state.day = o.value; render(); });
+    daysEl.appendChild(b);
+  });
+  fillSelect(catEl, CAT_OPTIONS);
+  fillSelect(budgetEl, BUDGET_OPTIONS);
+  fillSelect(areaEl, [{ value: "all", label: "All areas" }].concat(AREAS.map(function (a) { return { value: a, label: a }; })));
+  fillSelect(sortEl, SORT_OPTIONS);
+
+  $("subtitle").textContent = "West San Jose, Campbell, Willow Glen & nearby · " + DEALS.length + " deals";
+
+  qEl.addEventListener("input", function () { state.query = qEl.value; render(); });
+  clearEl.addEventListener("click", function () { state.query = ""; qEl.value = ""; qEl.focus(); render(); });
+  everydayEl.addEventListener("change", function () { state.includeEveryday = everydayEl.checked; render(); });
+  catEl.addEventListener("change", function () { state.cat = catEl.value; render(); });
+  budgetEl.addEventListener("change", function () { state.budget = budgetEl.value; render(); });
+  areaEl.addEventListener("change", function () { state.area = areaEl.value; render(); });
+  sortEl.addEventListener("change", function () { state.sort = sortEl.value; render(); });
+  resetEl.addEventListener("click", function () {
+    state = { query: "", day: "all", cat: "all", budget: "all", area: "all", sort: "area", includeEveryday: true };
+    qEl.value = "";
+    catEl.value = "all";
+    budgetEl.value = "all";
+    areaEl.value = "all";
+    sortEl.value = "area";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
